@@ -44,7 +44,7 @@ This document explains how to install the ShieldBlocker-V8 browser extension for
 
 ```powershell
 npm install            # Installs ESLint 10 and Jest 30 dev tooling
-npm test               # Runs the 23 Jest unit tests
+npm test               # Runs the 36 Jest unit tests
 npm run lint           # Runs ESLint v10
 npm run generate:rules # Regenerates rules/generated_blocklist.json
 ```

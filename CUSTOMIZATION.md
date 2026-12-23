@@ -71,18 +71,17 @@ const adSelectors = [
 
 ### `popup/popup.css`
 
-The popup is `320px` wide with a card-based layout. Key properties to tweak:
+The popup is `344px` wide with a modern card-based layout. Key properties to tweak:
 
 | Selector / Property | What it controls |
 |---|---|
-| `body` `width` | Popup width (default `320px`) |
-| `body` `background` | Light-mode gradient |
-| `.btn` `background` | Primary button fill colour |
+| `body` `width` | Popup width (default `344px`) |
+| `:root` custom properties | Theme tokens (colors, borders, shadows, primary accent) |
 | `.badge` `background` | "ACTIVE" badge colour (green `#10b981`) |
 | `.badge.off` `background` | "OFF" badge colour (red `#ef4444`) |
 | `.badge.paused` `background` | "PAUSED" badge colour (amber `#f59e0b`) |
-| `.list` `max-height` | Max height of the allowlist scroll area (default `130px`) |
-| `@media (prefers-color-scheme: dark)` | Dark-mode overrides |
+| `.list` `max-height` | Max height of the scrollable block/allow lists (default `124px`) |
+| `@media (prefers-color-scheme: dark)` | Dark-mode token overrides |
 
 Dark mode is supported automatically via `prefers-color-scheme: dark`. Override colours in that block to match your palette.
 
@@ -94,11 +93,13 @@ All state is persisted in `chrome.storage.local`. The canonical keys are:
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `globalEnabled` | `boolean` | `true` | Whether global blocking is active |
-| `allowlist` | `string[]` | `[]` | Hostnames excluded from blocking |
-| `hostnameRuleIds` | `object` | `{}` | Internal map of hostname → dynamic rule ID (do not edit manually) |
+| `globalEnabled` | `boolean` | `true` | Whether global ad blocking is active |
+| `allowlist` | `string[]` | `[]` | Hostnames where ads are allowed |
+| `blockedSites` | `string[]` | `[]` | Normalized hostnames fully blocked by Site Blocker |
+| `hostnameRuleIds` | `object` | `{}` | Internal map of allowlist hostname → dynamic allow rule ID (9000+) |
+| `blockedSiteRuleIds` | `object` | `{}` | Internal map of blocked hostname → dynamic redirect rule ID (10000+) |
 
-Read/write helpers are exposed by `storage.js`: `getAllowlist`, `getGlobalEnabled`, `setGlobalEnabled`, `toggleSite`, `isAllowed`.
+Read/write helpers exposed by `storage.js`: `getAllowlist`, `getGlobalEnabled`, `setGlobalEnabled`, `toggleGlobal`, `toggleSite`, `isAllowed`, `getBlockedSites`, `addBlockedSite`, `removeBlockedSite`. Domain normalization and subdomain matching live in `utils/domains.js` (`normalizeHostname`, `isSiteBlocked`).
 
 ---
 
@@ -108,15 +109,17 @@ Send messages to the service worker via `chrome.runtime.sendMessage`. All handle
 
 | `type` | Payload | Response extras | Description |
 |---|---|---|---|
-| `GET_STATE` | — | `allowlist`, `globalEnabled` | Fetch full current state |
-| `TOGGLE_SITE` | `hostname: string` | `allowlist` | Add/remove a hostname from the allowlist and update dynamic rules |
+| `GET_STATE` | — | `allowlist`, `globalEnabled`, `blockedSites` | Fetch full current state |
+| `TOGGLE_SITE` | `hostname: string` | `allowlist` | Add/remove a hostname from the ad allowlist and update dynamic rules |
 | `TOGGLE_GLOBAL` | — | `globalEnabled` | Flip the global enabled flag |
+| `ADD_BLOCKED_SITE` | `hostname: string` | `blockedSites`, `allowlist`, `site` | Normalize and add a website to Site Blocker, remove matching allowlist entries, and create the redirect rule |
+| `REMOVE_BLOCKED_SITE` | `hostname: string` | `blockedSites` | Remove a website (or matching parent for subdomains) from Site Blocker + delete redirect rule |
 
 Example:
 
 ```javascript
 chrome.runtime.sendMessage({ type: 'GET_STATE' }, (resp) => {
-  console.log(resp.globalEnabled, resp.allowlist);
+  console.log(resp.globalEnabled, resp.allowlist, resp.blockedSites);
 });
 ```
 
@@ -140,6 +143,35 @@ When a site is added to the allowlist, `background.js` creates a dynamic `declar
 
 The rule is removed automatically when the site is taken off the allowlist.
 Rule IDs are stored in `hostnameRuleIds` and start at `9000` to avoid collisions with static and generated rules.
+
+### Site Blocker Redirect Rules
+
+Each site added to Site Blocker gets a persistent dynamic rule with **priority 3** and a redirect action for top-level navigation:
+
+```javascript
+{
+  id: <auto-assigned from 10000+>,
+  priority: 3,
+  action: {
+    type: 'redirect',
+    redirect: {
+      regexSubstitution: chrome.runtime.getURL('blocked/blocked.html') + '?site=\\1',
+    },
+  },
+  condition: {
+    regexFilter: '^https?://([^/:?#]+).*$',
+    requestDomains: ['example.com'],
+    resourceTypes: ['main_frame'],
+  },
+}
+```
+
+- `requestDomains` also covers subdomains of the blocked host.
+- `regexFilter` captures the visited host and passes it to the blocked page as `?site=`, so **Unblock & continue** works on both exact domains and subdomains.
+- Rule IDs live in `blockedSiteRuleIds`; rules are re-synced on `onInstalled` and `onStartup`.
+- `blocked/blocked.html` is declared in `manifest.json` under `web_accessible_resources` so the redirect/fallback can load it.
+- `content.js` also checks `blockedSites` at `document_start` and redirects to `blocked/blocked.html?site=<hostname>` as a fallback.
+- `ADD_BLOCKED_SITE` removes matching entries from `allowlist` and drops their dynamic allow rules so the same site cannot be both allowed and blocked.
 
 ---
 
@@ -169,7 +201,8 @@ chrome.declarativeNetRequest.updateEnabledRulesets({
 > **Rule ID ranges to keep separate:**
 > - Static ruleset (`ruleset_1`): IDs **1–999**
 > - Generated ruleset: IDs **1000–8999** (Node.js generator starts at `1000`; Go generator starts at `2000`)
-> - Dynamic allow rules: IDs **9000+**
+> - Dynamic allow rules: IDs **9000–9999**
+> - Dynamic site-blocker redirect rules: IDs **10000+**
 
 ---
 
@@ -229,11 +262,12 @@ Declared in `manifest.json`:
 
 | Permission | Purpose |
 |---|---|
-| `storage` | Persist `globalEnabled`, `allowlist`, `hostnameRuleIds` |
-| `declarativeNetRequest` | Enable/disable static rulesets; update dynamic rules |
-| `declarativeNetRequestWithHostAccess` | Required for dynamic allow rules scoped to specific domains |
+| `storage` | Persist `globalEnabled`, `allowlist`, `blockedSites`, `hostnameRuleIds`, `blockedSiteRuleIds` |
+| `declarativeNetRequest` | Enable/disable static rulesets; update dynamic allow and site-block redirect rules |
+| `declarativeNetRequestWithHostAccess` | Required for dynamic allow/redirect rules scoped to specific domains |
 | `scripting` | Reserved for future programmatic CSS/script injection |
 | `host_permissions: <all_urls>` | Apply rules and content scripts to every site |
+| `web_accessible_resources: blocked/blocked.html` | Allows blocked-site navigation to load the extension's blocked page |
 
 > To add a blocked-request counter you would also need the `declarativeNetRequestFeedback` permission (see Roadmap in README).
 
@@ -248,8 +282,10 @@ Declared in `manifest.json`:
 | `popup/popup.css` | Popup colours, sizing, dark mode |
 | `popup/popup.html` | Popup markup / layout |
 | `popup/popup.js` | Popup interaction logic |
-| `background.js` | Message handling, dynamic rule management |
+| `background.js` | Message handling, dynamic allow + site-blocker rule management |
 | `storage.js` | Storage key names and helpers |
-| `manifest.json` | Permissions, rulesets, icons |
+| `utils/domains.js` | Domain normalization and blocked-site matching |
+| `blocked/blocked.html` | Blocked-site page markup/styles/behaviour |
+| `manifest.json` | Permissions, rulesets, icons, web-accessible blocked page |
 | `scripts/generate-blocklist.js` | Node.js rule generator |
 | `go/cmd/generator/main.go` | Go rule generator entry point |

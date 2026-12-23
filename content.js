@@ -4,11 +4,23 @@
 // AND future matching elements automatically, so dynamic ads are covered.
 (async function hideAdsConditionally() {
   try {
-    const { allowlist, globalEnabled } = await chrome.storage.local.get(['allowlist', 'globalEnabled']);
+    const { allowlist, globalEnabled, blockedSites } = await chrome.storage.local.get([
+      'allowlist', 'globalEnabled', 'blockedSites',
+    ]);
+    const hostname = location.hostname;
+
+    // Site Blocker takes precedence over ad-blocking toggles.
+    if (ShieldDomains.isSiteBlocked(hostname, blockedSites || [])) {
+      window.stop();
+      location.replace(
+        chrome.runtime.getURL('blocked/blocked.html') + '?site=' + encodeURIComponent(hostname)
+      );
+      return;
+    }
+
     const isGlobalOn = typeof globalEnabled === 'boolean' ? globalEnabled : true;
     if (!isGlobalOn) return; // global blocking paused
 
-    const hostname = location.hostname;
     if ((allowlist || []).includes(hostname)) return; // site is on allowlist
 
     // Targeted selectors — avoid over-broad patterns like [class*="banner"]

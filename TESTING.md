@@ -10,8 +10,8 @@ Requires Node.js ≥ 20.19.
 
 ```powershell
 npm install
-npm test               # 23 Jest unit tests for storage.js and utils/matcher.js
 npm run test:coverage  # Same tests with coverage report
+npm test               # 36 Jest unit tests for storage.js, utils/matcher.js, and utils/domains.js
 npm run lint           # ESLint v10 flat config
 ```
 
@@ -56,15 +56,15 @@ Try loading any of the following websites:
 
 1. Click the ShieldBlocker-V8 icon in the toolbar
 
-2. Confirm the global badge shows **ACTIVE** and the site status shows `Blocking is ON on <hostname>`
+2. Confirm the global badge shows **ACTIVE** and the current-site card shows `Ads are blocked on <hostname>`
 
-3. Click **Disable Blocking Here** — the site is added to the allowlist, its status changes to `Blocking is OFF`, and the button becomes **Enable Blocking Here**
+3. Click **Allow Ads on This Site** — the site is added to the allowlist, its status changes to `Ads are allowed on <hostname>`, and the button becomes **Enable Ad Blocking Here**
 
-4. Reload the page to confirm blocking is disabled on that site
+4. Reload the page to confirm ad blocking is disabled on that site
 
-5. Click **Pause Global** — the badge changes to **OFF**, the button becomes **Resume Global**, and site status shows `Blocking paused globally`
+5. Toggle the **Ad & Tracker Protection** switch off — the badge changes to **PAUSED**, and the site status indicates ad blocking is paused globally
 
-6. Click **Resume Global** to restore blocking
+6. Toggle the switch back on to restore ad blocking
 
 7. Remove a site from the allowlist using its **Remove** button
 
@@ -72,7 +72,24 @@ Try loading any of the following websites:
 
 ---
 
-## ✅ Step 5: Verify Error Handling
+## ✅ Step 5: Verify Site Blocker
+
+1. Open the popup and enter a website in **Site Blocker** (e.g. `example.com` or `https://www.example.com/path`) and click **Block**
+   - Invalid input (e.g. `not a domain`, `ftp://...`) shows an inline validation error
+   - A valid entry is normalized (`example.com`) and appears in **Blocked Sites**, and the count pill increments
+2. Visit `https://example.com` — the browser should redirect to the ShieldBlocker **This site is blocked** page
+3. Click **Go back** — you return to the previous page
+4. Visit the blocked site again and click **Unblock & continue** — the site is removed from the list and the page loads
+5. Re-add the site, then click **Manage blocked sites** on the blocked page — the popup opens in a new tab
+6. Open the popup on that site and click **Block current site** — the active hostname is added to the list
+7. Block a site that is also on the ad allowlist — it is removed from **Allowed Sites** and blocked completely
+8. Block a parent domain (e.g. `example.com`) and visit a subdomain (e.g. `news.example.com`) — it should also be blocked
+9. Remove a blocked site with its **Remove** button and confirm the site loads again
+10. Reload the extension (or restart the browser) and confirm persisted blocked sites still redirect
+
+---
+
+## ✅ Step 6: Verify Error Handling
 
 If the background service worker cannot be reached, the popup shows an error banner with a failure message instead of silently hanging.
 

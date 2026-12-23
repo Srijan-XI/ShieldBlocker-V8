@@ -1,6 +1,6 @@
 {
   "name": "shieldblocker-v8-tools",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "type": "commonjs",
   "scripts": {

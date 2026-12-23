@@ -4,16 +4,31 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres (aspirationally) to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Released]
+## [1.9.0] - 2026-12-23
+
+### Added
+- **Site Blocker** — users can add specific websites in the popup (`blockedSites`) and block them completely. Domain input accepts plain domains or full URLs, normalizes them (`https://www.Example.com/path` → `example.com`), and blocks subdomains too.
+- **Blocked page** (`blocked/blocked.html`) — visits to blocked sites redirect to a dedicated screen with **Go back**, **Unblock & continue**, and **Manage blocked sites** actions.
+- **Dynamic site-blocker rules** — each blocked site gets a persistent priority-3 `declarativeNetRequest` redirect rule (IDs from `10000+`, mapped in `blockedSiteRuleIds`), re-synced on install/startup.
+- **`utils/domains.js`** — shared domain normalization (`normalizeHostname`), blocked-site matching (`isSiteBlocked`), and entry lookup (`findBlockedSite`) used by the popup, content script, service worker, blocked page, and tests.
+- **Modern popup UI** — redesigned card-based layout with gradient logo header, ACTIVE/PAUSED badge, global protection toggle switch, current-site summary, Site Blocker form with validation and count pills, scrollable blocked/allowed lists, dark mode, and reduced-motion support.
+- **Additional background messages** — `ADD_BLOCKED_SITE`, `REMOVE_BLOCKED_SITE`, and `GET_STATE` now includes `blockedSites`.
+- **Unit tests** — `tests/domains.test.js` plus Site Blocker storage tests; `npm test` now runs 36 passing Jest tests.
+
 ### Changed
+- **Version bumped** — `manifest.json`, `package.json`, and popup footer now reflect `1.9.0`.
+- **Manifest updates** — `utils/domains.js` is injected before `content.js`, and `blocked/blocked.html` is declared under `web_accessible_resources` for DNR redirects.
+- **Content script precedence** — Site Blocker is checked before ad-blocking toggles; blocked sites redirect even when global ad blocking is paused. The `content.js` check is a fallback behind the DNR redirect rule.
+- **Blocking a site cleans the allowlist** — adding a site to Site Blocker removes matching entries from the ad allowlist and drops their dynamic allow rules.
 - **Dependency upgrades** — ESLint upgraded from v9 to `^10.17.0`, Jest from v29 to `^30.5.2`, and the Node.js engine requirement raised to `>=20.19.0` (minimum supported by ESLint 10).
 - **npm security overrides** — added `overrides` for `glob` (`^15.0.10`) and `minimatch` (`^11.0.22`) so transitive Jest dependencies use patched releases; `npm audit` now reports zero vulnerabilities.
 - **Go module upgrades** — `go.mod` raised to Go `1.26.0`; `github.com/segmentio/encoding` updated `0.3.6 → 0.5.4`, `github.com/segmentio/asm` `1.1.3 → 1.2.1`, and `golang.org/x/sys` updated to `v0.51.0`.
-- **ESLint config** — declares the CommonJS `module` global for browser/test-guarded exports and ignores the generated `coverage/` directory.
+- **ESLint config** — declares the CommonJS `module` and `ShieldDomains` globals, includes `blocked/*.js`, and ignores the generated `coverage/` directory.
 
 ### Fixed
 - **Lint cleanliness** — `content.js` now uses optional catch binding (removes unused catch variable warning); `npm run lint` passes with zero errors and warnings.
-- **Documents refreshed** — README, INSTALLATION, TESTING, and CUSTOMIZATION updated for Node ≥ 20.19, ESLint v10, Jest 30, Go 1.26, corrected Go generator commands/paths and rule ID ranges, and replaced the unimplemented block-count testing step with actual popup behavior checks.
+- **Blocked-page unblocking** — removing a blocked site matches subdomains back to their stored parent entry, so **Unblock & continue** works from subdomains too.
+- **Documents refreshed** — README, CHANGELOG, CUSTOMIZATION, INSTALLATION, and TESTING updated for Site Blocker, the redesigned UI, Node ≥ 20.19, ESLint v10, Jest 30, Go 1.26, corrected Go generator commands/paths and rule ID ranges, and replaced the unimplemented block-count testing step with actual popup behavior checks.
 
 ### Planned
 - Blocked request counter in popup

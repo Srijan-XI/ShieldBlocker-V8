@@ -4,7 +4,7 @@
 module.exports = [
   {
     // Browser globals for extension source files
-    files: ['background.js', 'content.js', 'storage.js', 'popup/*.js', 'utils/*.js'],
+    files: ['background.js', 'content.js', 'storage.js', 'popup/*.js', 'utils/*.js', 'blocked/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       globals: {
@@ -12,12 +12,16 @@ module.exports = [
         document: 'readonly',
         window: 'readonly',
         location: 'readonly',
+        history: 'readonly',
         MutationObserver: 'readonly',
-        Promise: 'readonly',
         URL: 'readonly',
+        URLSearchParams: 'readonly',
+        Promise: 'readonly',
         console: 'readonly',
         setTimeout: 'readonly',
         module: 'readonly',
+        importScripts: 'readonly',
+        ShieldDomains: 'readonly',
       },
     },
     rules: {

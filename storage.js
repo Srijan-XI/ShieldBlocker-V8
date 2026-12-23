@@ -35,6 +35,26 @@ const storage = {
   isAllowed: async (hostname) => {
     const allowlist = await storage.getAllowlist();
     return allowlist.includes(hostname);
+  },
+
+  getBlockedSites: async () => {
+    const result = await chrome.storage.local.get(['blockedSites']);
+    return Array.isArray(result.blockedSites) ? result.blockedSites : [];
+  },
+
+  addBlockedSite: async (hostname) => {
+    const blockedSites = await storage.getBlockedSites();
+    if (!blockedSites.includes(hostname)) {
+      blockedSites.push(hostname);
+      await chrome.storage.local.set({ blockedSites });
+    }
+    return blockedSites;
+  },
+
+  removeBlockedSite: async (hostname) => {
+    const blockedSites = (await storage.getBlockedSites()).filter((site) => site !== hostname);
+    await chrome.storage.local.set({ blockedSites });
+    return blockedSites;
   }
 };
 

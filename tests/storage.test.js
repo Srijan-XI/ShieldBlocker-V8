@@ -119,4 +119,39 @@ describe('storage', () => {
       expect(await storage.isAllowed('allowed.com')).toBe(true);
     });
   });
+
+  // ── Site Blocker ───────────────────────────────────────────────────────────
+  describe('getBlockedSites', () => {
+    test('returns empty array when nothing is stored', async () => {
+      expect(await storage.getBlockedSites()).toEqual([]);
+    });
+
+    test('returns stored blocked sites', async () => {
+      storageMock.set({ blockedSites: ['example.com', 'news.org'] });
+      expect(await storage.getBlockedSites()).toEqual(['example.com', 'news.org']);
+    });
+  });
+
+  describe('addBlockedSite', () => {
+    test('adds a new blocked site and persists it', async () => {
+      const list = await storage.addBlockedSite('example.com');
+      expect(list).toContain('example.com');
+      expect(storageMock._getAll().blockedSites).toEqual(['example.com']);
+    });
+
+    test('does not duplicate an existing blocked site', async () => {
+      storageMock.set({ blockedSites: ['example.com'] });
+      const list = await storage.addBlockedSite('example.com');
+      expect(list).toEqual(['example.com']);
+    });
+  });
+
+  describe('removeBlockedSite', () => {
+    test('removes a blocked site and persists the change', async () => {
+      storageMock.set({ blockedSites: ['example.com', 'news.org'] });
+      const list = await storage.removeBlockedSite('example.com');
+      expect(list).toEqual(['news.org']);
+      expect(storageMock._getAll().blockedSites).toEqual(['news.org']);
+    });
+  });
 });
