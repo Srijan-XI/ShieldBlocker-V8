@@ -251,3 +251,9 @@ ShieldBlocker-V8/
     ├── index.html                 # Standalone demo page
     ├── app.js
     └── style.css
+
+---
+
+## 📄 License
+
+Released under the [MIT License](LICENSE).

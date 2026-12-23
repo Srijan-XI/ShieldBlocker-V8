@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Changed
 - **Version bumped** — `manifest.json`, `package.json`, and popup footer now reflect `1.9.0`.
+- **License changed** — project relicensed from GPL-3.0 to the MIT License (`LICENSE`, `package.json`).
 - **Manifest updates** — `utils/domains.js` is injected before `content.js`, and `blocked/blocked.html` is declared under `web_accessible_resources` for DNR redirects.
 - **Content script precedence** — Site Blocker is checked before ad-blocking toggles; blocked sites redirect even when global ad blocking is paused. The `content.js` check is a fallback behind the DNR redirect rule.
 - **Blocking a site cleans the allowlist** — adding a site to Site Blocker removes matching entries from the ad allowlist and drops their dynamic allow rules.

@@ -2,6 +2,7 @@
   "name": "shieldblocker-v8-tools",
   "version": "1.9.0",
   "private": true,
+  "license": "MIT",
   "type": "commonjs",
   "scripts": {
     "generate:rules": "node scripts/generate-blocklist.js 400",
