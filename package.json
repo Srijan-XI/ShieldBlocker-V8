@@ -11,14 +11,20 @@
     "lint:fix": "eslint . --fix"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.19.0"
   },
   "devDependencies": {
-    "eslint": "^9.0.0",
-    "jest": "^29.0.0"
+    "eslint": "^10.17.0",
+    "jest": "^30.5.2"
+  },
+  "overrides": {
+    "glob": "^15.0.10",
+    "minimatch": "^11.0.22"
   },
   "jest": {
     "testEnvironment": "node",
-    "testMatch": ["**/tests/**/*.test.js"]
+    "testMatch": [
+      "**/tests/**/*.test.js"
+    ]
   }
 }

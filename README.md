@@ -22,8 +22,8 @@
 - ✅ `chrome://` / `edge://` page guard — site toggle disabled on restricted pages
 - ✅ Cross-browser support (Chrome & Firefox)
 - ✅ Accessible, responsive popup with dark mode support
-- ✅ 23 Jest unit tests covering `storage.js` and `utils/matcher.js`
-- ✅ ESLint v9 flat config with separate rule sets for extension, scripts, and test files
+- ✅ 23 Jest unit tests covering `storage.js` and `utils/matcher.js` (Jest 30)
+- ✅ ESLint v10 flat config with separate rule sets for extension, scripts, and test files
 
 ---
 
@@ -86,15 +86,18 @@ Load the extension unpacked:
 
 ### Available npm Scripts
 
-Requires Node.js ≥ 18.
+Requires Node.js ≥ 20.19 (ESLint 10 requirement). The extension itself has no runtime npm dependencies.
 
 ```powershell
+npm install            # Install dev tooling (ESLint 10, Jest 30)
 npm test               # Run all 23 Jest unit tests
 npm run test:coverage  # Run tests with coverage report
-npm run lint           # Lint with ESLint v9 flat config
+npm run lint           # Lint with ESLint v10 flat config
 npm run lint:fix       # Auto-fix linting issues
 npm run generate:rules # Generate blocklist from dataset (400 rules)
 ```
+
+Tooling versions are kept current: ESLint `^10.17.0`, Jest `^30.5.2`, and npm `overrides` pin patched `glob` / `minimatch` releases so `npm audit` reports zero vulnerabilities. The Go module targets Go `1.26` (see below).
 
 ---
 
@@ -132,27 +135,29 @@ Rules are emitted in `||domain^` `urlFilter` format. A 4-worker concurrency pool
 
 ### High-Performance Go Generator (Concurrent)
 
-For faster large-list aggregation use the Go tool (concurrent fetching, streaming CSV parsing):
+For faster large-list aggregation use the Go tool (concurrent fetching, streaming CSV parsing). It lives in its own Go module (`go/`), so run it from that directory and point the input/output paths at the repository root:
 
 ```powershell
-go run ./go/cmd/generator --limit 800 --c 12
+cd go
+go run ./cmd/generator --csv ../dataset/Add_Block_data.csv --out ../rules/generated_blocklist_go.json --limit 800 --c 12
 ```
 
-Outputs to `rules/generated_blocklist_go.json` by default. Adjust flags:
+Requires Go `1.26+`. With the flags above, output is written to `rules/generated_blocklist_go.json`. Adjust flags:
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `--csv` | Path to dataset CSV | `dataset/Add_Block_data.csv` |
+| `--csv` | Path to dataset CSV (relative to `go/`) | `dataset/Add_Block_data.csv` |
 | `--limit` | Max domains/rules | 400 |
 | `--c` | Concurrent fetch workers | 10 |
 | `--timeout` | Per-request timeout | 12s |
-| `--out` | Output file path | rules/generated_blocklist_go.json |
+| `--out` | Output file path (relative to `go/`) | `rules/generated_blocklist_go.json` |
 | `--api` | Run HTTP server instead of one-shot | false |
 
 Start API server (dynamic on-demand rule generation):
 
 ```powershell
-go run ./go/cmd/generator --api --limit 500
+cd go
+go run ./cmd/generator --api --csv ../dataset/Add_Block_data.csv
 ```
 
 Endpoints:
@@ -169,13 +174,13 @@ chrome.declarativeNetRequest.updateEnabledRulesets({
 
 Performance characteristics:
 - Streaming CSV parsing avoids loading the entire dataset into memory.
-- 4-worker concurrency pool with exponential-backoff retries prevents network saturation.
+- Go generator defaults to 10 concurrent workers; Node.js generator uses a 4-worker concurrency pool with exponential-backoff retries — both prevent network saturation.
 - Domain extraction handles hosts-file, ABP, cosmetic filter, and generic patterns.
 - Deduplication occurs before rule object creation.
 
 ### Caveats
 - Remote fetches rely on public HTTPS; failures are silently skipped.
-- Rule IDs start at 1000 for generated set; avoid collisions if adding more.
+- Rule IDs start at 1000 for the Node.js generated set and at 2000 for the Go generated set; avoid collisions if adding more.
 - Not all extracted domains guarantee ad relevance; post-filter manually for precision.
 - Respect original list licenses before distributing combined output.
 
@@ -196,7 +201,7 @@ ShieldBlocker-V8/
 ├── background.js                  # Service worker: blocking rules, message handlers
 ├── content.js                     # Injects ad-hiding CSS at document_start
 ├── storage.js                     # chrome.storage helpers (getAllowlist, toggleSite, etc.)
-├── eslint.config.js               # ESLint v9 flat config
+├── eslint.config.js               # ESLint v10 flat config
 ├── package.json                   # npm scripts: test, lint, generate:rules
 ├── utils/
 │   └── matcher.js                 # Wildcard URL matcher with RegExp cache

@@ -1,10 +1,10 @@
 module shieldblocker
 
-go 1.22
+go 1.26.0
 
-require github.com/segmentio/encoding v0.3.6 // faster json marshal (json subpackage)
+require github.com/segmentio/encoding v0.5.4 // faster json marshal (json subpackage)
 
 require (
-	github.com/segmentio/asm v1.1.3 // indirect
-	golang.org/x/sys v0.0.0-20211110154304-99a53858aa08 // indirect
+	github.com/segmentio/asm v1.2.1 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )

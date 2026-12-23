@@ -1,4 +1,4 @@
-// ESLint flat config (ESLint v9+)
+// ESLint flat config (ESLint v9+ / v10)
 'use strict';
 
 module.exports = [
@@ -17,6 +17,7 @@ module.exports = [
         URL: 'readonly',
         console: 'readonly',
         setTimeout: 'readonly',
+        module: 'readonly',
       },
     },
     rules: {
@@ -71,6 +72,6 @@ module.exports = [
     },
   },
   {
-    ignores: ['node_modules/**', 'rules/generated_blocklist*.json', '_metadata/**'],
+    ignores: ['node_modules/**', 'coverage/**', 'rules/generated_blocklist*.json', '_metadata/**'],
   },
 ];

@@ -24,7 +24,7 @@ Add or update rules using the [Declarative Net Request format](https://developer
 
 **Supported `resourceTypes`:** `script`, `image`, `stylesheet`, `font`, `xmlhttprequest`, `sub_frame`, `media`, `other`.
 
-> Static rule IDs should stay below `1000` to avoid collisions with the generated blocklist (which starts at `1000`) and dynamic allow rules (which start at `9000`).
+> Static rule IDs should stay below `1000` to avoid collisions with the Node.js generated blocklist (starts at `1000`), the Go generated blocklist (starts at `2000`), and dynamic allow rules (which start at `9000`).
 
 ---
 
@@ -168,7 +168,7 @@ chrome.declarativeNetRequest.updateEnabledRulesets({
 
 > **Rule ID ranges to keep separate:**
 > - Static ruleset (`ruleset_1`): IDs **1–999**
-> - Generated ruleset: IDs **1000–8999** (generator starts at 1000)
+> - Generated ruleset: IDs **1000–8999** (Node.js generator starts at `1000`; Go generator starts at `2000`)
 > - Dynamic allow rules: IDs **9000+**
 
 ---
@@ -176,6 +176,8 @@ chrome.declarativeNetRequest.updateEnabledRulesets({
 ## ⚡ 8. Generate a Larger Blocklist
 
 ### Node.js script
+
+Requires Node.js ≥ 20.19.
 
 ```powershell
 npm run generate:rules
@@ -187,11 +189,14 @@ Reads `dataset/Add_Block_data.csv`, fetches filter lists whose tag IDs overlap `
 
 ### High-Performance Go Generator
 
+Requires Go `1.26+`. The generator lives in the `go/` module, so run it from that directory and point the CSV/output flags back at the repository root:
+
 ```powershell
-go run ./go/cmd/generator --limit 800 --c 12
+cd go
+go run ./cmd/generator --csv ../dataset/Add_Block_data.csv --out ../rules/generated_blocklist_go.json --limit 800 --c 12
 ```
 
-Outputs to `rules/generated_blocklist_go.json` by default.
+The table below lists defaults used when the flags are omitted (paths are relative to `go/`). The repository-root command above overrides them so output lands in `rules/generated_blocklist_go.json`:
 
 | Flag | Description | Default |
 |---|---|---|
@@ -205,7 +210,8 @@ Outputs to `rules/generated_blocklist_go.json` by default.
 #### API server mode
 
 ```powershell
-go run ./go/cmd/generator --api --limit 500
+cd go
+go run ./cmd/generator --api --csv ../dataset/Add_Block_data.csv
 ```
 
 | Endpoint | Response |

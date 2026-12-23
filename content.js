@@ -63,7 +63,7 @@
     } else {
       document.addEventListener('DOMContentLoaded', startObserver, { once: true });
     }
-  } catch (_e) {
+  } catch {
     // Fail silently — never break page scripts.
   }
 })();

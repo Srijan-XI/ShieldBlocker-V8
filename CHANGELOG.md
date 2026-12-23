@@ -4,7 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres (aspirationally) to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [Released]
+### Changed
+- **Dependency upgrades** — ESLint upgraded from v9 to `^10.17.0`, Jest from v29 to `^30.5.2`, and the Node.js engine requirement raised to `>=20.19.0` (minimum supported by ESLint 10).
+- **npm security overrides** — added `overrides` for `glob` (`^15.0.10`) and `minimatch` (`^11.0.22`) so transitive Jest dependencies use patched releases; `npm audit` now reports zero vulnerabilities.
+- **Go module upgrades** — `go.mod` raised to Go `1.26.0`; `github.com/segmentio/encoding` updated `0.3.6 → 0.5.4`, `github.com/segmentio/asm` `1.1.3 → 1.2.1`, and `golang.org/x/sys` updated to `v0.51.0`.
+- **ESLint config** — declares the CommonJS `module` global for browser/test-guarded exports and ignores the generated `coverage/` directory.
+
+### Fixed
+- **Lint cleanliness** — `content.js` now uses optional catch binding (removes unused catch variable warning); `npm run lint` passes with zero errors and warnings.
+- **Documents refreshed** — README, INSTALLATION, TESTING, and CUSTOMIZATION updated for Node ≥ 20.19, ESLint v10, Jest 30, Go 1.26, corrected Go generator commands/paths and rule ID ranges, and replaced the unimplemented block-count testing step with actual popup behavior checks.
+
+### Planned
 - Blocked request counter in popup
 - Import/export allowlist
 - Remote signed rule updates
